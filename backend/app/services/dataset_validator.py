@@ -25,7 +25,7 @@ def validate_dataset(
         for column in df.columns
     ]
 
-    # Detect duplicate column names after normalization
+    # Detect duplicate column names
     duplicate_columns = (
         normalized_df.columns[
             normalized_df.columns.duplicated()
@@ -62,15 +62,22 @@ def validate_dataset(
             "The uploaded dataset contains no data rows."
         )
 
-    # Check missing order IDs
+    # Check missing or blank order IDs
     if (
         "order_id" in normalized_df.columns
         and "order_id" not in duplicate_columns
         and not df.empty
     ):
-        if normalized_df["order_id"].isna().any():
+        order_ids = normalized_df["order_id"]
+
+        missing_or_blank_ids = (
+            order_ids.isna()
+            | order_ids.astype(str).str.strip().eq("")
+        )
+
+        if missing_or_blank_ids.any():
             errors.append(
-                "Column 'order_id' contains missing values."
+                "Column 'order_id' contains missing or blank values."
             )
 
     # Validate dates and numeric values
@@ -142,3 +149,4 @@ def validate_dataset(
         errors=errors,
         warnings=warnings,
     )
+

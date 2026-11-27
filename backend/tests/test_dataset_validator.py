@@ -176,3 +176,19 @@ def test_infinite_unit_price():
         "infinite" in error.lower()
         for error in result.errors
     )
+
+def test_blank_order_id():
+    df = pd.DataFrame({
+        "order_id": ["   "],
+        "order_date": ["2026-01-01"],
+        "quantity": [2],
+        "unit_price": [150],
+    })
+
+    result = validate_dataset(df, "sales.csv")
+
+    assert result.is_valid is False
+    assert any(
+        "order_id" in error.lower()
+        for error in result.errors
+    )
