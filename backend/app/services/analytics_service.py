@@ -8,6 +8,8 @@ from app.schemas.analytics import (
     PerformanceItem,
 )
 
+from app.services.column_normalizer import normalize_columns
+
 
 def _get_top_performers(
     df: DataFrame,
@@ -54,13 +56,8 @@ def calculate_analytics(
     filename: str,
 ) -> AnalyticsResponse:
 
-    # Normalize column names
-    data = df.copy()
-
-    data.columns = [
-        str(column).strip().lower()
-        for column in data.columns
-    ]
+    # Normalize column names and common aliases
+    data = normalize_columns(df)
 
     # Define required columns
     required_columns = [

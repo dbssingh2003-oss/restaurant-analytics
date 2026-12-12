@@ -1,7 +1,13 @@
 
-from pandas import DataFrame, Timestamp, to_datetime, to_numeric
+from pandas import (
+    DataFrame,
+    Timestamp,
+    to_datetime,
+    to_numeric,
+)
 
 from app.schemas.dataset import DatasetValidationResponse
+from app.services.column_normalizer import normalize_columns
 
 
 REQUIRED_COLUMNS = [
@@ -17,15 +23,10 @@ def validate_dataset(
     filename: str
 ) -> DatasetValidationResponse:
 
-    normalized_df = df.copy()
+    # Normalize column names using common aliases
+    normalized_df = normalize_columns(df)
 
-    # Normalize column names
-    normalized_df.columns = [
-        str(column).strip().lower()
-        for column in df.columns
-    ]
-
-    # Detect duplicate column names
+    # Detect duplicate columns after normalization
     duplicate_columns = (
         normalized_df.columns[
             normalized_df.columns.duplicated()
@@ -68,6 +69,7 @@ def validate_dataset(
         and "order_id" not in duplicate_columns
         and not df.empty
     ):
+
         order_ids = normalized_df["order_id"]
 
         missing_or_blank_ids = (
@@ -81,7 +83,11 @@ def validate_dataset(
             )
 
     # Validate dates and numeric values
-    if not missing_columns and not duplicate_columns and not df.empty:
+    if (
+        not missing_columns
+        and not duplicate_columns
+        and not df.empty
+    ):
 
         # Convert order dates
         parsed_dates = to_datetime(
@@ -136,7 +142,9 @@ def validate_dataset(
                 )
 
             # Exclude infinite and missing values
-            valid_values = values[~infinite_values].dropna()
+            valid_values = values[
+                ~infinite_values
+            ].dropna()
 
             # Quantity must be greater than zero
             if column == "quantity" and (

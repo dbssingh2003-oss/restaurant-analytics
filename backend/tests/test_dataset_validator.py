@@ -228,4 +228,23 @@ def test_future_order_date():
         "future" in error.lower()
         for error in result.errors
     )
-   
+ 
+def test_dataset_accepts_common_restaurant_column_aliases():
+    df = pd.DataFrame({
+        "Order_ID": ["ORD-004"],
+        "Date": ["2023-10-02"],
+        "Item_Name": ["Cola"],
+        "Category": ["Beverage"],
+        "Region": ["Downtown"],
+        "Price": [3.0],
+        "Quantity": [4],
+        "Revenue": [12.0],
+        "Rating": [3.5],
+        "Payment_Method": ["Mobile Wallet"],
+    })
+
+    result = validate_dataset(df, "filtered_data.csv")
+
+    assert result.is_valid is True
+    assert result.missing_columns == []
+  
