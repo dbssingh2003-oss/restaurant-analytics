@@ -18,8 +18,17 @@ def _get_top_performers(
         return []
 
     data = df.copy()
-    data[column] = data[column].fillna("Unknown").astype(str)
 
+    # Handle missing and blank product/category names
+    data[column] = (
+        data[column]
+        .fillna("Unknown")
+        .astype(str)
+        .str.strip()
+        .replace("", "Unknown")
+    )
+
+    # Group and calculate performance
     grouped = (
         data.groupby(column, as_index=False)
         .agg(
@@ -45,13 +54,15 @@ def calculate_analytics(
     filename: str,
 ) -> AnalyticsResponse:
 
-    # Normalize column names.
+    # Normalize column names
     data = df.copy()
+
     data.columns = [
         str(column).strip().lower()
         for column in data.columns
     ]
 
+    # Define required columns
     required_columns = [
         "order_id",
         "order_date",
@@ -59,6 +70,7 @@ def calculate_analytics(
         "unit_price",
     ]
 
+    # Check missing required columns
     missing_columns = [
         column
         for column in required_columns
@@ -71,10 +83,13 @@ def calculate_analytics(
             + ", ".join(missing_columns)
         )
 
+    # Check empty dataset
     if data.empty:
-        raise ValueError("Dataset contains no data rows.")
+        raise ValueError(
+            "Dataset contains no data rows."
+        )
 
-    # Convert columns to appropriate data types.
+    # Convert columns to appropriate data types
     data["quantity"] = pd.to_numeric(
         data["quantity"],
         errors="raise",
@@ -90,30 +105,38 @@ def calculate_analytics(
         errors="raise",
     )
 
-    # Calculate revenue for every sales row.
+    # Calculate revenue for every sales row
     data["revenue"] = (
         data["quantity"] * data["unit_price"]
     )
 
-    # Calculate overall business metrics.
-    total_revenue = float(data["revenue"].sum())
+    # Calculate total revenue
+    total_revenue = float(
+        data["revenue"].sum()
+    )
 
-    order_count = int(data["order_id"].nunique())
+    # Calculate unique order count
+    order_count = int(
+        data["order_id"].nunique()
+    )
 
+    # Calculate average order value
     average_order_value = (
         total_revenue / order_count
         if order_count > 0
         else 0.0
     )
 
-    # Calculate revenue for each day.
+    # Calculate daily revenue
     data["order_day"] = (
         data["order_date"].dt.strftime("%Y-%m-%d")
     )
 
     daily_summary = (
         data.groupby("order_day", as_index=False)
-        .agg(revenue=("revenue", "sum"))
+        .agg(
+            revenue=("revenue", "sum")
+        )
     )
 
     daily_revenue = [
@@ -124,17 +147,19 @@ def calculate_analytics(
         for _, row in daily_summary.iterrows()
     ]
 
-    # Calculate top products and categories.
+    # Calculate top-selling products
     top_products = _get_top_performers(
         data,
         "product_name",
     )
 
+    # Calculate top-performing categories
     top_categories = _get_top_performers(
         data,
         "category",
     )
 
+    # Return analytics response
     return AnalyticsResponse(
         filename=filename,
         total_revenue=total_revenue,
@@ -144,3 +169,4 @@ def calculate_analytics(
         top_products=top_products,
         top_categories=top_categories,
     )
+

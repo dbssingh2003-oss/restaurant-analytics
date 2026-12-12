@@ -118,3 +118,24 @@ def test_category_aggregation():
     assert main_course.revenue == pytest.approx(650)
     assert main_course.quantity_sold == pytest.approx(5)
 
+def test_blank_product_and_category_names():
+    df = pd.DataFrame({
+        "order_id": [101, 102],
+        "order_date": ["2026-01-01", "2026-01-02"],
+        "quantity": [2, 1],
+        "unit_price": [100, 50],
+        "product_name": ["   ", ""],
+        "category": [" ", "   "],
+    })
+
+    result = calculate_analytics(df, "sales.csv")
+
+    assert len(result.top_products) == 1
+    assert result.top_products[0].name == "Unknown"
+    assert result.top_products[0].revenue == pytest.approx(250)
+    assert result.top_products[0].quantity_sold == pytest.approx(3)
+
+    assert len(result.top_categories) == 1
+    assert result.top_categories[0].name == "Unknown"
+    assert result.top_categories[0].revenue == pytest.approx(250)
+
