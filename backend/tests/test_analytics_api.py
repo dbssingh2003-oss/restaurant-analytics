@@ -1,4 +1,6 @@
 
+from datetime import date, timedelta
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -56,4 +58,64 @@ def test_analytics_api_rejects_invalid_dataset():
     )
 
     assert response.status_code == 422
-    assert "unit_price" in response.json()["detail"]["missing_columns"]
+
+    result = response.json()
+
+    assert "unit_price" in result["detail"]["missing_columns"]
+
+
+def test_analytics_api_rejects_future_order_date():
+    future_date = (
+        date.today() + timedelta(days=1)
+    ).isoformat()
+
+    csv_content = (
+        "order_id,order_date,quantity,unit_price\n"
+        f"101,{future_date},2,150\n"
+    ).encode("utf-8")
+
+    response = client.post(
+        "/api/v1/analytics",
+        files={
+            "file": (
+                "future_sales.csv",
+                csv_content,
+                "text/csv",
+            )
+        },
+    )
+
+    assert response.status_code == 422
+
+    errors = response.json()["detail"]["errors"]
+
+    assert any(
+        "future" in error.lower()
+        for error in errors
+    )
+
+def test_analytics_api_rejects_blank_order_id():
+    csv_content = (
+        b"order_id,order_date,quantity,unit_price\n"
+        b"   ,2026-01-01,2,150\n"
+    )
+
+    response = client.post(
+        "/api/v1/analytics",
+        files={
+            "file": (
+                "blank_order_id.csv",
+                csv_content,
+                "text/csv",
+            )
+        },
+    )
+
+    assert response.status_code == 422
+
+    errors = response.json()["detail"]["errors"]
+
+    assert any(
+        "order_id" in error.lower()
+        for error in errors
+    )
