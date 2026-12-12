@@ -207,3 +207,25 @@ def test_blank_order_date():
         "order_date" in error.lower()
         for error in result.errors
     )
+ 
+def test_future_order_date():
+    future_date = (
+        pd.Timestamp.now().normalize()
+        + pd.Timedelta(days=1)
+    ).strftime("%Y-%m-%d")
+
+    df = pd.DataFrame({
+        "order_id": [101],
+        "order_date": [future_date],
+        "quantity": [2],
+        "unit_price": [150],
+    })
+
+    result = validate_dataset(df, "sales.csv")
+
+    assert result.is_valid is False
+    assert any(
+        "future" in error.lower()
+        for error in result.errors
+    )
+   

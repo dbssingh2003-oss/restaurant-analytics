@@ -1,5 +1,5 @@
 
-from pandas import DataFrame, to_datetime, to_numeric
+from pandas import DataFrame, Timestamp, to_datetime, to_numeric
 
 from app.schemas.dataset import DatasetValidationResponse
 
@@ -83,15 +83,30 @@ def validate_dataset(
     # Validate dates and numeric values
     if not missing_columns and not duplicate_columns and not df.empty:
 
-        # Validate order dates
-        invalid_dates = to_datetime(
+        # Convert order dates
+        parsed_dates = to_datetime(
             normalized_df["order_date"],
             errors="coerce"
-        ).isna()
+        )
+
+        # Check invalid or missing dates
+        invalid_dates = parsed_dates.isna()
 
         if invalid_dates.any():
             errors.append(
                 "Column 'order_date' contains invalid dates."
+            )
+
+        # Check future dates
+        today = Timestamp.now().normalize()
+
+        future_dates = (
+            parsed_dates.dt.normalize() > today
+        )
+
+        if future_dates.any():
+            errors.append(
+                "Column 'order_date' contains future dates."
             )
 
         # Validate quantity and unit price
@@ -149,4 +164,3 @@ def validate_dataset(
         errors=errors,
         warnings=warnings,
     )
-
