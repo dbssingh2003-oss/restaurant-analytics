@@ -14,6 +14,7 @@ from fastapi import (
 
 from sqlalchemy.orm import Session
 
+from app.core.config import MAX_UPLOAD_SIZE_BYTES
 from app.core.database import get_db
 from app.core.security import get_current_restaurant
 
@@ -51,7 +52,7 @@ router = APIRouter()
 
 
 def _read_csv_file(file: UploadFile) -> pd.DataFrame:
-    """Read an uploaded CSV file and return a DataFrame."""
+    """Check upload size and read a CSV file safely."""
 
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
@@ -60,7 +61,23 @@ def _read_csv_file(file: UploadFile) -> pd.DataFrame:
         )
 
     try:
+        file.file.seek(0, 2)
+        file_size = file.file.tell()
+        file.file.seek(0)
+
+        if file_size > MAX_UPLOAD_SIZE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=(
+                    f"File size exceeds the maximum allowed "
+                    f"limit of {MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)} MB."
+                ),
+            )
+
         return pd.read_csv(file.file)
+
+    except HTTPException:
+        raise
 
     except pd.errors.EmptyDataError:
         raise HTTPException(
@@ -72,6 +89,12 @@ def _read_csv_file(file: UploadFile) -> pd.DataFrame:
         raise HTTPException(
             status_code=400,
             detail="The uploaded file could not be parsed as a valid CSV.",
+        )
+
+    except OSError:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read the uploaded file.",
         )
 
 

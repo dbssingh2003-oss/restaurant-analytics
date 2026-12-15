@@ -31,3 +31,6 @@ JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
 JWT_ALGORITHM = "HS256"
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+# Dataset upload configuration.
+MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
