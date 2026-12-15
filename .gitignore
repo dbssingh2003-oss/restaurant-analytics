@@ -5,15 +5,15 @@ __pycache__/
 .venv/
 venv/
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 
-# Frontend dependencies
+# Frontend dependencies and build output
 node_modules/
 dist/
 
-# Testing
+# Testing and coverage
 .pytest_cache/
 .coverage
 htmlcov/
@@ -22,3 +22,12 @@ htmlcov/
 *.db
 data/uploads/
 data/private/
+
+# Trained ML models and model registry artifacts
+backend/storage/models/
+*.joblib
+*.pkl
+
+# Python tooling
+.mypy_cache/
+.ruff_cache/

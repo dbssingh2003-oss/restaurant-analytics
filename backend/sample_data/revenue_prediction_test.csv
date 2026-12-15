@@ -1,0 +1,31 @@
+order_id,order_date,quantity,unit_price,product_name,category
+ORDER-1,2026-11-13,1,1000,Burger,Main Course
+ORDER-2,2026-11-14,1,1070,Pizza,Main Course
+ORDER-3,2026-11-15,1,1140,Pasta,Main Course
+ORDER-4,2026-11-16,1,1210,Coffee,Beverages
+ORDER-5,2026-11-17,1,1280,Fries,Sides
+ORDER-6,2026-11-18,1,1350,Burger,Main Course
+ORDER-7,2026-11-19,1,1420,Pizza,Main Course
+ORDER-8,2026-11-20,1,1140,Pasta,Main Course
+ORDER-9,2026-11-21,1,1210,Coffee,Beverages
+ORDER-10,2026-11-22,1,1280,Fries,Sides
+ORDER-11,2026-11-23,1,1350,Burger,Main Course
+ORDER-12,2026-11-24,1,1420,Pizza,Main Course
+ORDER-13,2026-11-25,1,1490,Pasta,Main Course
+ORDER-14,2026-11-26,1,1560,Coffee,Beverages
+ORDER-15,2026-11-27,1,1280,Fries,Sides
+ORDER-16,2026-11-28,1,1350,Burger,Main Course
+ORDER-17,2026-11-29,1,1420,Pizza,Main Course
+ORDER-18,2026-11-30,1,1490,Pasta,Main Course
+ORDER-19,2026-12-01,1,1560,Coffee,Beverages
+ORDER-20,2026-12-02,1,1630,Fries,Sides
+ORDER-21,2026-12-03,1,1700,Burger,Main Course
+ORDER-22,2026-12-04,1,1420,Pizza,Main Course
+ORDER-23,2026-12-05,1,1490,Pasta,Main Course
+ORDER-24,2026-12-06,1,1560,Coffee,Beverages
+ORDER-25,2026-12-07,1,1630,Fries,Sides
+ORDER-26,2026-12-08,1,1700,Burger,Main Course
+ORDER-27,2026-12-09,1,1770,Pizza,Main Course
+ORDER-28,2026-12-10,1,1840,Pasta,Main Course
+ORDER-29,2026-12-11,1,1560,Coffee,Beverages
+ORDER-30,2026-12-12,1,1630,Fries,Sides
