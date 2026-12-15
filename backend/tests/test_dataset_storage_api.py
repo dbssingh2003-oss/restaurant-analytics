@@ -52,7 +52,6 @@ def client(tmp_path, monkeypatch):
 
     def override_get_db():
         db = TestingSessionLocal()
-
         try:
             yield db
         finally:
@@ -69,8 +68,6 @@ def client(tmp_path, monkeypatch):
 
 
 def register_restaurant(client, email):
-    """Register a restaurant and return its authentication token."""
-
     response = client.post(
         "/api/v1/auth/register",
         json={
@@ -86,28 +83,17 @@ def register_restaurant(client, email):
 
 
 def upload_csv(client, token):
-    """Upload a valid CSV dataset."""
-
     return client.post(
         "/api/v1/datasets/upload",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
         files={
-            "file": (
-                "sales.csv",
-                CSV_CONTENT,
-                "text/csv",
-            ),
+            "file": ("sales.csv", CSV_CONTENT, "text/csv"),
         },
     )
 
 
 def test_upload_dataset(client):
-    token = register_restaurant(
-        client,
-        "upload@example.com",
-    )
+    token = register_restaurant(client, "upload@example.com")
 
     response = upload_csv(client, token)
 
@@ -123,20 +109,16 @@ def test_upload_dataset(client):
 
 
 def test_upload_rejects_invalid_dataset(client):
-    token = register_restaurant(
-        client,
-        "invalid@example.com",
-    )
+    token = register_restaurant(client, "invalid@example.com")
 
     response = client.post(
         "/api/v1/datasets/upload",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
         files={
             "file": (
                 "invalid.csv",
-                b"order_id,order_date,quantity\n101,2026-01-01,2\n",
+                b"order_id,order_date,quantity\n"
+                b"101,2026-01-01,2\n",
                 "text/csv",
             ),
         },
@@ -146,19 +128,15 @@ def test_upload_rejects_invalid_dataset(client):
 
 
 def test_list_datasets(client):
-    token = register_restaurant(
-        client,
-        "list@example.com",
-    )
+    token = register_restaurant(client, "list@example.com")
 
     upload_response = upload_csv(client, token)
+
     assert upload_response.status_code == 201
 
     response = client.get(
         "/api/v1/datasets",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
@@ -167,19 +145,15 @@ def test_list_datasets(client):
 
 
 def test_get_dataset_details(client):
-    token = register_restaurant(
-        client,
-        "details@example.com",
-    )
+    token = register_restaurant(client, "details@example.com")
 
     upload_response = upload_csv(client, token)
+
     dataset_id = upload_response.json()["dataset_id"]
 
     response = client.get(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
@@ -187,44 +161,33 @@ def test_get_dataset_details(client):
 
 
 def test_get_unknown_dataset_returns_404(client):
-    token = register_restaurant(
-        client,
-        "unknown@example.com",
-    )
+    token = register_restaurant(client, "unknown@example.com")
 
     response = client.get(
         "/api/v1/datasets/data_unknown",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 404
 
 
 def test_delete_dataset(client):
-    token = register_restaurant(
-        client,
-        "delete@example.com",
-    )
+    token = register_restaurant(client, "delete@example.com")
 
     upload_response = upload_csv(client, token)
+
     dataset_id = upload_response.json()["dataset_id"]
 
     response = client.delete(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 204
 
     details_response = client.get(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert details_response.status_code == 404
@@ -242,31 +205,26 @@ def test_restaurants_cannot_access_each_others_datasets(client):
     )
 
     upload_response = upload_csv(client, owner_token)
+
     dataset_id = upload_response.json()["dataset_id"]
 
     details_response = client.get(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {another_token}",
-        },
+        headers={"Authorization": f"Bearer {another_token}"},
     )
 
     assert details_response.status_code == 404
 
     delete_response = client.delete(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {another_token}",
-        },
+        headers={"Authorization": f"Bearer {another_token}"},
     )
 
     assert delete_response.status_code == 404
 
     owner_response = client.get(
         f"/api/v1/datasets/{dataset_id}",
-        headers={
-            "Authorization": f"Bearer {owner_token}",
-        },
+        headers={"Authorization": f"Bearer {owner_token}"},
     )
 
     assert owner_response.status_code == 200
@@ -280,12 +238,104 @@ def test_dataset_endpoints_require_authentication(client):
     response = client.post(
         "/api/v1/datasets/upload",
         files={
-            "file": (
-                "sales.csv",
-                CSV_CONTENT,
-                "text/csv",
-            ),
+            "file": ("sales.csv", CSV_CONTENT, "text/csv"),
         },
     )
 
     assert response.status_code == 401
+
+    response = client.get(
+        "/api/v1/datasets/data_unknown/download",
+    )
+
+    assert response.status_code == 401
+
+
+# --------------------------------------------------
+# DATASET DOWNLOAD TESTS
+# --------------------------------------------------
+
+def test_download_dataset_returns_original_csv(client):
+    token = register_restaurant(
+        client,
+        "download@example.com",
+    )
+
+    upload_response = upload_csv(client, token)
+
+    assert upload_response.status_code == 201
+
+    dataset_id = upload_response.json()["dataset_id"]
+
+    response = client.get(
+        f"/api/v1/datasets/{dataset_id}/download",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.content == CSV_CONTENT
+    assert response.headers["content-type"].startswith("text/csv")
+    assert 'filename="sales.csv"' in response.headers[
+        "content-disposition"
+    ]
+
+
+def test_download_dataset_returns_404_when_file_is_missing(client):
+    token = register_restaurant(
+        client,
+        "missing-file@example.com",
+    )
+
+    upload_response = upload_csv(client, token)
+
+    assert upload_response.status_code == 201
+
+    dataset_id = upload_response.json()["dataset_id"]
+
+    stored_files = list(
+        dataset_storage.DATASET_STORAGE_DIR.rglob("*.csv")
+    )
+
+    assert len(stored_files) == 1
+
+    stored_files[0].unlink()
+
+    response = client.get(
+        f"/api/v1/datasets/{dataset_id}/download",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_restaurants_cannot_download_each_others_datasets(client):
+    owner_token = register_restaurant(
+        client,
+        "download-owner@example.com",
+    )
+
+    another_token = register_restaurant(
+        client,
+        "download-another@example.com",
+    )
+
+    upload_response = upload_csv(client, owner_token)
+
+    assert upload_response.status_code == 201
+
+    dataset_id = upload_response.json()["dataset_id"]
+
+    unauthorized_response = client.get(
+        f"/api/v1/datasets/{dataset_id}/download",
+        headers={"Authorization": f"Bearer {another_token}"},
+    )
+
+    assert unauthorized_response.status_code == 404
+
+    owner_response = client.get(
+        f"/api/v1/datasets/{dataset_id}/download",
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+
+    assert owner_response.status_code == 200
+    assert owner_response.content == CSV_CONTENT

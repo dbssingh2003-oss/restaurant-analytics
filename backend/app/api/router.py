@@ -11,6 +11,7 @@ from fastapi import (
     Response,
     status,
 )
+from fastapi.responses import FileResponse
 
 from sqlalchemy.orm import Session
 
@@ -40,6 +41,7 @@ from app.services.dataset_storage import (
     list_datasets,
     get_dataset,
     delete_dataset,
+    get_dataset_file_path,
 )
 
 from app.services.model_registry import (
@@ -256,6 +258,54 @@ def get_dataset_details(
         )
 
     return dataset
+
+
+@router.get(
+    "/datasets/{dataset_id}/download",
+    response_class=FileResponse,
+    tags=["Datasets"],
+)
+def download_dataset(
+    dataset_id: str,
+    db: Session = Depends(get_db),
+    current_restaurant: Restaurant = Depends(
+        get_current_restaurant
+    ),
+):
+    """Download a CSV belonging to the authenticated restaurant."""
+
+    dataset = get_dataset(
+        db=db,
+        dataset_id=dataset_id,
+        restaurant_id=current_restaurant.restaurant_id,
+    )
+
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Dataset not found.",
+        )
+
+    try:
+        file_path = get_dataset_file_path(dataset)
+
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Stored dataset file not found.",
+        )
+
+    except OSError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to access the stored dataset.",
+        )
+
+    return FileResponse(
+        path=file_path,
+        media_type="text/csv",
+        filename=dataset.original_filename,
+    )
 
 
 @router.delete(
