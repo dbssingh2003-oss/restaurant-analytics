@@ -49,8 +49,14 @@ from app.services.model_registry import (
     list_model_versions,
 )
 
+# Dataset Insights API
+from app.api.dataset_insights_api import dataset_insights_router
+
 
 router = APIRouter()
+
+# Register Dataset Insights routes
+router.include_router(dataset_insights_router)
 
 
 def _read_csv_file(file: UploadFile) -> pd.DataFrame:

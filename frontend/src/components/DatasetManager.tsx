@@ -1,6 +1,11 @@
 
 import { useEffect, useState } from "react";
+
 import {
+  AlertTriangle,
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
   Database,
   Download,
   FileSpreadsheet,
@@ -8,6 +13,7 @@ import {
   RefreshCw,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 
 import {
@@ -15,16 +21,16 @@ import {
   getDatasets,
   downloadDataset,
   deleteDataset,
+  getDatasetInsights,
 } from "../services/api";
 
 import type { Dataset } from "../types/dataset";
+import type { DatasetInsightsResponse } from "../types/dataset-insights";
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 
 function formatFileSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
+  if (bytes < 1024) return `${bytes} B`;
 
   if (bytes < 1024 * 1024) {
     return `${(bytes / 1024).toFixed(1)} KB`;
@@ -43,6 +49,12 @@ function formatDate(value: string): string {
   return date.toLocaleString();
 }
 
+function formatMetric(value: number): string {
+  return value.toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  });
+}
+
 export default function DatasetManager() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -52,6 +64,14 @@ export default function DatasetManager() {
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [insightsLoadingId, setInsightsLoadingId] = useState<string | null>(
+    null
+  );
+
+  const [insights, setInsights] =
+    useState<DatasetInsightsResponse | null>(null);
+
+  const [insightsDatasetName, setInsightsDatasetName] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,9 +111,7 @@ export default function DatasetManager() {
     setError(null);
     setNotice(null);
 
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".csv")) {
       setError("Please select a CSV file.");
@@ -203,9 +221,7 @@ export default function DatasetManager() {
       `Are you sure you want to permanently delete "${dataset.original_filename}"?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     setDeletingId(dataset.dataset_id);
     setError(null);
@@ -218,6 +234,11 @@ export default function DatasetManager() {
         `${dataset.original_filename} deleted successfully.`
       );
 
+      if (insights?.overview.dataset_id === dataset.dataset_id) {
+        setInsights(null);
+        setInsightsDatasetName("");
+      }
+
       await loadDatasets();
     } catch (caught) {
       setError(
@@ -228,6 +249,38 @@ export default function DatasetManager() {
     } finally {
       setDeletingId(null);
     }
+  };
+
+  // --------------------------------------------------
+  // LOAD DATASET INSIGHTS
+  // --------------------------------------------------
+
+  const handleInsights = async (dataset: Dataset) => {
+    setInsightsLoadingId(dataset.dataset_id);
+    setInsights(null);
+    setInsightsDatasetName("");
+    setError(null);
+    setNotice(null);
+
+    try {
+      const result = await getDatasetInsights(dataset.dataset_id);
+
+      setInsights(result);
+      setInsightsDatasetName(dataset.original_filename);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to load dataset insights."
+      );
+    } finally {
+      setInsightsLoadingId(null);
+    }
+  };
+
+  const closeInsights = () => {
+    setInsights(null);
+    setInsightsDatasetName("");
   };
 
   // --------------------------------------------------
@@ -273,7 +326,6 @@ export default function DatasetManager() {
       {/* UPLOAD PANEL */}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
         <div className="mb-4">
           <h3 className="font-semibold text-slate-900">
             Upload a new dataset
@@ -305,9 +357,7 @@ export default function DatasetManager() {
             className="hidden"
             disabled={uploading}
             onChange={(event) =>
-              handleFileChange(
-                event.target.files?.[0] ?? null
-              )
+              handleFileChange(event.target.files?.[0] ?? null)
             }
           />
         </label>
@@ -339,10 +389,7 @@ export default function DatasetManager() {
         >
           {uploading ? (
             <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-              />
+              <LoaderCircle size={18} className="animate-spin" />
               Uploading dataset...
             </>
           ) : (
@@ -377,7 +424,6 @@ export default function DatasetManager() {
       {/* DATASET LIST */}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <h3 className="font-semibold text-slate-900">
@@ -397,18 +443,12 @@ export default function DatasetManager() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-            <LoaderCircle
-              size={19}
-              className="animate-spin"
-            />
+            <LoaderCircle size={19} className="animate-spin" />
             Loading datasets...
           </div>
         ) : datasets.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center">
-            <Database
-              size={30}
-              className="mx-auto text-slate-300"
-            />
+            <Database size={30} className="mx-auto text-slate-300" />
 
             <p className="mt-3 text-sm font-semibold text-slate-600">
               No saved datasets yet
@@ -420,8 +460,7 @@ export default function DatasetManager() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-sm">
-
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
                   <th className="px-3 py-3">Dataset</th>
@@ -474,15 +513,38 @@ export default function DatasetManager() {
 
                         <button
                           type="button"
+                          title="View dataset insights"
+                          aria-label={`View insights for ${dataset.original_filename}`}
+                          disabled={
+                            insightsLoadingId === dataset.dataset_id ||
+                            deletingId === dataset.dataset_id
+                          }
+                          onClick={() => void handleInsights(dataset)}
+                          className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-blue-700 transition hover:bg-blue-50 disabled:opacity-40"
+                        >
+                          {insightsLoadingId === dataset.dataset_id ? (
+                            <LoaderCircle
+                              size={16}
+                              className="animate-spin"
+                            />
+                          ) : (
+                            <BarChart3 size={16} />
+                          )}
+
+                          <span className="text-xs font-semibold">
+                            Insights
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
                           title="Download dataset"
                           aria-label={`Download ${dataset.original_filename}`}
                           disabled={
                             downloadingId === dataset.dataset_id ||
                             deletingId === dataset.dataset_id
                           }
-                          onClick={() =>
-                            void handleDownload(dataset)
-                          }
+                          onClick={() => void handleDownload(dataset)}
                           className="rounded-lg border border-slate-200 p-2 text-blue-700 transition hover:bg-blue-50 disabled:opacity-40"
                         >
                           {downloadingId === dataset.dataset_id ? (
@@ -503,9 +565,7 @@ export default function DatasetManager() {
                             deletingId === dataset.dataset_id ||
                             downloadingId === dataset.dataset_id
                           }
-                          onClick={() =>
-                            void handleDelete(dataset)
-                          }
+                          onClick={() => void handleDelete(dataset)}
                           className="rounded-lg border border-slate-200 p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-40"
                         >
                           {deletingId === dataset.dataset_id ? (
@@ -523,11 +583,281 @@ export default function DatasetManager() {
                   </tr>
                 ))}
               </tbody>
-
             </table>
           </div>
         )}
       </div>
+
+      {/* DATASET INSIGHTS PANEL */}
+
+      {insights && (
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+                <BarChart3 size={23} />
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-slate-900">
+                  Dataset Insights
+                </h3>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  {insightsDatasetName}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={closeInsights}
+              aria-label="Close insights"
+              className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* OVERVIEW */}
+
+          <div>
+            <h4 className="mb-3 text-sm font-semibold text-slate-700">
+              Dataset Overview
+            </h4>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-xs text-slate-500">Total rows</p>
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {insights.overview.row_count.toLocaleString()}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-xs text-slate-500">Total columns</p>
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {insights.overview.column_count.toLocaleString()}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-xs text-slate-500">File size</p>
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {formatFileSize(insights.overview.file_size_bytes)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* DATE RANGE */}
+
+          <div className="rounded-xl border border-slate-200 p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <CalendarDays size={18} className="text-blue-600" />
+
+              <h4 className="text-sm font-semibold text-slate-700">
+                Order Date Range
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <p className="text-xs text-slate-500">
+                  First order date
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {insights.date_range.first_order_date ?? "Not available"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-slate-500">
+                  Last order date
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {insights.date_range.last_order_date ?? "Not available"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* REVENUE METRICS */}
+
+          <div>
+            <h4 className="mb-3 text-sm font-semibold text-slate-700">
+              Revenue Metrics
+            </h4>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Total Revenue
+                </p>
+
+                <p className="mt-2 text-xl font-bold text-emerald-700">
+                  {formatMetric(insights.revenue.total_revenue)}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Total Quantity
+                </p>
+
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {formatMetric(insights.revenue.total_quantity)}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Total Orders
+                </p>
+
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {formatMetric(insights.revenue.total_orders)}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Average Order Value
+                </p>
+
+                <p className="mt-2 text-xl font-bold text-slate-900">
+                  {formatMetric(insights.revenue.average_order_value)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* DATA QUALITY */}
+
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold text-slate-700">
+                Data Quality Report
+              </h4>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  insights.data_quality.status === "good"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                {insights.data_quality.status === "good" ? (
+                  <CheckCircle2 size={14} />
+                ) : (
+                  <AlertTriangle size={14} />
+                )}
+
+                {insights.data_quality.status === "good"
+                  ? "Good Quality"
+                  : "Needs Attention"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Total Missing Values
+                </p>
+
+                <p className="mt-2 text-2xl font-bold text-slate-900">
+                  {insights.data_quality.total_missing_values}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs text-slate-500">
+                  Total Invalid Values
+                </p>
+
+                <p className="mt-2 text-2xl font-bold text-slate-900">
+                  {insights.data_quality.total_invalid_values}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+
+              <div className="rounded-xl bg-slate-50 p-4">
+                <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Missing Values by Column
+                </h5>
+
+                {Object.keys(insights.data_quality.missing_values).length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No missing values found.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {Object.entries(
+                      insights.data_quality.missing_values
+                    ).map(([column, count]) => (
+                      <div
+                        key={column}
+                        className="flex justify-between gap-3 text-sm"
+                      >
+                        <span className="break-all text-slate-600">
+                          {column}
+                        </span>
+
+                        <span className="font-semibold text-slate-800">
+                          {count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl bg-slate-50 p-4">
+                <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Invalid Values by Column
+                </h5>
+
+                {Object.keys(insights.data_quality.invalid_values).length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No invalid values found.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {Object.entries(
+                      insights.data_quality.invalid_values
+                    ).map(([column, count]) => (
+                      <div
+                        key={column}
+                        className="flex justify-between gap-3 text-sm"
+                      >
+                        <span className="break-all text-slate-600">
+                          {column}
+                        </span>
+
+                        <span className="font-semibold text-slate-800">
+                          {count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-400">
+            Insights are calculated from the stored CSV dataset.
+            Revenue values use the same numeric unit as the uploaded data.
+          </p>
+
+        </div>
+      )}
     </section>
   );
 }

@@ -31,3 +31,6 @@ backend/storage/models/
 # Python tooling
 .mypy_cache/
 .ruff_cache/
+
+# Local runtime storage (database, uploads, and models)
+backend/storage/

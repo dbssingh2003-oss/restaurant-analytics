@@ -14,6 +14,10 @@ import type {
 import type { Dataset } from "../types/dataset";
 
 import type {
+  DatasetInsightsResponse,
+} from "../types/dataset-insights";
+
+import type {
   RevenuePredictionResponse,
 } from "../types/prediction";
 
@@ -323,7 +327,6 @@ export function predictRevenue(
 // DATASET MANAGEMENT
 // --------------------------------------------------
 
-// Upload and permanently store a validated CSV.
 export function uploadDataset(
   file: File
 ): Promise<Dataset> {
@@ -333,7 +336,6 @@ export function uploadDataset(
   );
 }
 
-// Retrieve all datasets belonging to the logged-in restaurant.
 export function getDatasets(): Promise<Dataset[]> {
   return requestJson<Dataset[]>(
     "/api/v1/datasets",
@@ -343,12 +345,23 @@ export function getDatasets(): Promise<Dataset[]> {
   );
 }
 
-// Retrieve one dataset's metadata.
 export function getDatasetDetails(
   datasetId: string
 ): Promise<Dataset> {
   return requestJson<Dataset>(
     `/api/v1/datasets/${encodeURIComponent(datasetId)}`,
+    "GET",
+    undefined,
+    true
+  );
+}
+
+// Retrieve analytical insights for one stored dataset.
+export function getDatasetInsights(
+  datasetId: string
+): Promise<DatasetInsightsResponse> {
+  return requestJson<DatasetInsightsResponse>(
+    `/api/v1/datasets/${encodeURIComponent(datasetId)}/insights`,
     "GET",
     undefined,
     true
