@@ -11,6 +11,8 @@ import type {
   TokenResponse,
 } from "../types/auth";
 
+import type { Dataset } from "../types/dataset";
+
 import type {
   RevenuePredictionResponse,
 } from "../types/prediction";
@@ -112,12 +114,12 @@ export function clearAccessToken(): void {
 }
 
 // --------------------------------------------------
-// JSON API REQUEST
+// AUTHENTICATED REQUEST HELPER
 // --------------------------------------------------
 
 async function requestJson<T>(
   endpoint: string,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   body?: unknown,
   authenticated = false
 ): Promise<T> {
@@ -151,9 +153,9 @@ async function requestJson<T>(
     );
   }
 
-  const payload: unknown = await response.json().catch(() => null);
-
   if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+
     if (authenticated && response.status === 401) {
       clearAccessToken();
 
@@ -166,6 +168,12 @@ async function requestJson<T>(
       getErrorMessage(payload, response.status)
     );
   }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const payload: unknown = await response.json().catch(() => null);
 
   return payload as T;
 }
@@ -207,7 +215,7 @@ export function getCurrentRestaurant(): Promise<Restaurant> {
 // AUTHENTICATED CSV UPLOAD
 // --------------------------------------------------
 
-async function uploadCsv<T>(
+async function uploadFile<T>(
   endpoint: string,
   file: File
 ): Promise<T> {
@@ -262,7 +270,7 @@ async function uploadCsv<T>(
 export function validateDataset(
   file: File
 ): Promise<DatasetValidationResponse> {
-  return uploadCsv<DatasetValidationResponse>(
+  return uploadFile<DatasetValidationResponse>(
     "/api/v1/datasets/validate",
     file
   );
@@ -275,7 +283,7 @@ export function validateDataset(
 export function analyzeDataset(
   file: File
 ): Promise<AnalyticsResponse> {
-  return uploadCsv<AnalyticsResponse>(
+  return uploadFile<AnalyticsResponse>(
     "/api/v1/analytics",
     file
   );
@@ -290,7 +298,6 @@ export function predictRevenue(
   forecastDays: number = 7,
   retrain: boolean = true
 ): Promise<RevenuePredictionResponse> {
-
   if (
     !Number.isInteger(forecastDays) ||
     forecastDays < 1 ||
@@ -306,8 +313,103 @@ export function predictRevenue(
     retrain: String(retrain),
   });
 
-  return uploadCsv<RevenuePredictionResponse>(
+  return uploadFile<RevenuePredictionResponse>(
     `/api/v1/predictions/revenue?${params.toString()}`,
     file
+  );
+}
+
+// --------------------------------------------------
+// DATASET MANAGEMENT
+// --------------------------------------------------
+
+// Upload and permanently store a validated CSV.
+export function uploadDataset(
+  file: File
+): Promise<Dataset> {
+  return uploadFile<Dataset>(
+    "/api/v1/datasets/upload",
+    file
+  );
+}
+
+// Retrieve all datasets belonging to the logged-in restaurant.
+export function getDatasets(): Promise<Dataset[]> {
+  return requestJson<Dataset[]>(
+    "/api/v1/datasets",
+    "GET",
+    undefined,
+    true
+  );
+}
+
+// Retrieve one dataset's metadata.
+export function getDatasetDetails(
+  datasetId: string
+): Promise<Dataset> {
+  return requestJson<Dataset>(
+    `/api/v1/datasets/${encodeURIComponent(datasetId)}`,
+    "GET",
+    undefined,
+    true
+  );
+}
+
+// Download the original CSV file.
+export async function downloadDataset(
+  datasetId: string
+): Promise<Blob> {
+  const token = getAccessToken();
+
+  if (!token) {
+    throw new Error("Please log in to continue.");
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/download`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+  } catch {
+    throw new Error(
+      "Cannot connect to the backend. Make sure FastAPI is running on port 8000."
+    );
+  }
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+
+    if (response.status === 401) {
+      clearAccessToken();
+
+      throw new Error(
+        "Your session has expired. Please log in again."
+      );
+    }
+
+    throw new Error(
+      getErrorMessage(payload, response.status)
+    );
+  }
+
+  return response.blob();
+}
+
+// Delete a saved dataset.
+export function deleteDataset(
+  datasetId: string
+): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/datasets/${encodeURIComponent(datasetId)}`,
+    "DELETE",
+    undefined,
+    true
   );
 }

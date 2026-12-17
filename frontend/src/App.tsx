@@ -5,6 +5,7 @@ import {
   Activity,
   BarChart3,
   CalendarDays,
+  Database,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -18,7 +19,6 @@ import MetricCard from "./components/MetricCard";
 import UploadPanel from "./components/UploadPanel";
 import PerformanceCard from "./components/PerformanceCard";
 import AuthPage from "./components/AuthPage";
-import PredictionPanel from "./components/PredictionPanel";
 
 import {
   analyzeDataset,
@@ -45,9 +45,27 @@ import {
   formatNumber,
 } from "./utils/format";
 
+// Load heavier dashboard modules only when needed.
 const RevenueChart = lazy(
   () => import("./components/RevenueChart")
 );
+
+const PredictionPanel = lazy(
+  () => import("./components/PredictionPanel")
+);
+
+const DatasetManager = lazy(
+  () => import("./components/DatasetManager")
+);
+
+function ModuleLoader() {
+  return (
+    <div className="flex min-h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">
+      <Activity size={18} className="mr-2 animate-spin text-emerald-600" />
+      Loading dashboard module...
+    </div>
+  );
+}
 
 function App() {
   const [restaurant, setRestaurant] =
@@ -76,7 +94,7 @@ function App() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // --------------------------------------------------
-  // RESTORE EXISTING AUTHENTICATED SESSION
+  // RESTORE AUTHENTICATED SESSION
   // --------------------------------------------------
 
   useEffect(() => {
@@ -134,7 +152,6 @@ function App() {
     clearAccessToken();
 
     setRestaurant(null);
-
     setFile(null);
     setValidation(null);
     setAnalytics(null);
@@ -270,7 +287,7 @@ function App() {
   };
 
   // --------------------------------------------------
-  // AUTHENTICATION LOADING SCREEN
+  // AUTHENTICATION LOADING
   // --------------------------------------------------
 
   if (authLoading) {
@@ -288,7 +305,7 @@ function App() {
   }
 
   // --------------------------------------------------
-  // LOGIN / REGISTRATION SCREEN
+  // LOGIN / REGISTRATION
   // --------------------------------------------------
 
   if (!restaurant) {
@@ -311,12 +328,11 @@ function App() {
   }
 
   // --------------------------------------------------
-  // AUTHENTICATED RESTAURANT DASHBOARD
+  // RESTAURANT DASHBOARD
   // --------------------------------------------------
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
 
         {/* SIDEBAR */}
@@ -362,6 +378,14 @@ function App() {
             </a>
 
             <a
+              href="#datasets"
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 hover:bg-slate-50"
+            >
+              <Database size={18} />
+              Datasets
+            </a>
+
+            <a
               href="#analytics"
               className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 hover:bg-slate-50"
             >
@@ -380,7 +404,6 @@ function App() {
           </nav>
 
           <div className="mt-auto rounded-2xl bg-slate-50 p-4">
-
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
               <Activity
                 size={17}
@@ -397,7 +420,6 @@ function App() {
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Authenticated
             </div>
-
           </div>
 
         </aside>
@@ -425,7 +447,6 @@ function App() {
             </div>
 
             <div className="flex items-center gap-3">
-
               <div className="hidden rounded-full border border-emerald-100 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 sm:block">
                 Analytics Workspace
               </div>
@@ -438,7 +459,6 @@ function App() {
                 <LogOut size={17} />
                 Logout
               </button>
-
             </div>
 
           </header>
@@ -467,7 +487,6 @@ function App() {
             {/* BUSINESS PERFORMANCE */}
 
             <section id="overview">
-
               <div className="mb-4">
                 <h2 className="font-semibold text-slate-800">
                   Business Performance
@@ -520,9 +539,7 @@ function App() {
                   title="Sales Days"
                   value={
                     analytics
-                      ? formatNumber(
-                          analytics.daily_revenue.length
-                        )
+                      ? formatNumber(analytics.daily_revenue.length)
                       : "—"
                   }
                   hint="Days represented in the dataset"
@@ -547,26 +564,13 @@ function App() {
               />
 
               {analytics ? (
-                <Suspense
-                  fallback={
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <h2 className="font-semibold text-slate-900">
-                        Revenue Overview
-                      </h2>
-
-                      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-                        Loading revenue chart...
-                      </div>
-                    </section>
-                  }
-                >
+                <Suspense fallback={<ModuleLoader />}>
                   <RevenueChart
                     data={analytics.daily_revenue}
                   />
                 </Suspense>
               ) : (
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
                   <div className="mb-6">
                     <h2 className="font-semibold text-slate-900">
                       Revenue Overview
@@ -593,16 +597,22 @@ function App() {
                       </p>
                     </div>
                   </div>
-
                 </section>
               )}
 
             </section>
 
+            {/* DATASET MANAGEMENT */}
+
+            <section id="datasets">
+              <Suspense fallback={<ModuleLoader />}>
+                <DatasetManager />
+              </Suspense>
+            </section>
+
             {/* PRODUCT AND CATEGORY ANALYTICS */}
 
             <section id="analytics">
-
               <div className="mb-4">
                 <h2 className="font-semibold text-slate-800">
                   Sales Performance Analysis
@@ -614,7 +624,6 @@ function App() {
               </div>
 
               <div className="grid gap-5 xl:grid-cols-2">
-
                 <PerformanceCard
                   title="Top Selling Products"
                   subtitle="Ranked by generated revenue"
@@ -628,32 +637,30 @@ function App() {
                   items={analytics?.top_categories ?? []}
                   tone="violet"
                 />
-
               </div>
-
             </section>
 
-            {/* MACHINE LEARNING REVENUE PREDICTION */}
+            {/* ML REVENUE PREDICTION */}
 
             <section id="predictions">
-
               <div className="mb-4">
                 <h2 className="font-semibold text-slate-800">
                   Revenue Forecasting
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                  Generate future revenue estimates using your restaurant's historical sales data.
+                  Generate future revenue estimates using historical sales data.
                 </p>
               </div>
 
-              <PredictionPanel
-                file={file}
-                prediction={prediction}
-                busy={predictionBusy}
-                onPredict={handlePredict}
-              />
-
+              <Suspense fallback={<ModuleLoader />}>
+                <PredictionPanel
+                  file={file}
+                  prediction={prediction}
+                  busy={predictionBusy}
+                  onPredict={handlePredict}
+                />
+              </Suspense>
             </section>
 
             {/* FOOTER */}
@@ -663,11 +670,9 @@ function App() {
             </footer>
 
           </main>
-
         </div>
 
       </div>
-
     </div>
   );
 }
