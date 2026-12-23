@@ -18,6 +18,10 @@ import type {
 } from "../types/dataset-insights";
 
 import type {
+  BusinessRecommendationsResponse,
+} from "../types/business-recommendations";
+
+import type {
   RevenuePredictionResponse,
 } from "../types/prediction";
 
@@ -362,6 +366,18 @@ export function getDatasetInsights(
 ): Promise<DatasetInsightsResponse> {
   return requestJson<DatasetInsightsResponse>(
     `/api/v1/datasets/${encodeURIComponent(datasetId)}/insights`,
+    "GET",
+    undefined,
+    true
+  );
+}
+
+// Retrieve business recommendations for one stored dataset.
+export function getBusinessRecommendations(
+  datasetId: string
+): Promise<BusinessRecommendationsResponse> {
+  return requestJson<BusinessRecommendationsResponse>(
+    `/api/v1/datasets/${encodeURIComponent(datasetId)}/recommendations`,
     "GET",
     undefined,
     true

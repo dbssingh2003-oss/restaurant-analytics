@@ -26,7 +26,9 @@ from app.schemas.dataset import (
     DatasetResponse,
     DatasetValidationResponse,
 )
+
 from app.schemas.prediction import RevenuePredictionResponse
+
 from app.schemas.model_registry import (
     ModelVersionMetadata,
     ModelVersionsResponse,
@@ -52,11 +54,20 @@ from app.services.model_registry import (
 # Dataset Insights API
 from app.api.dataset_insights_api import dataset_insights_router
 
+# Business Recommendations API
+from app.api.business_recommendations_api import (
+    business_recommendations_router,
+)
+
 
 router = APIRouter()
 
+
 # Register Dataset Insights routes
 router.include_router(dataset_insights_router)
+
+# Register Business Recommendations routes
+router.include_router(business_recommendations_router)
 
 
 def _read_csv_file(file: UploadFile) -> pd.DataFrame:
@@ -127,6 +138,10 @@ def _validate_uploaded_dataframe(
             },
         )
 
+
+# --------------------------------------------------
+# HEALTH
+# --------------------------------------------------
 
 @router.get(
     "/health",

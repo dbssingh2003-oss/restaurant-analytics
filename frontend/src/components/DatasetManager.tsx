@@ -27,6 +27,8 @@ import {
 import type { Dataset } from "../types/dataset";
 import type { DatasetInsightsResponse } from "../types/dataset-insights";
 
+import BusinessRecommendationsPanel from "./BusinessRecommendationsPanel";
+
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 
 function formatFileSize(bytes: number): string {
@@ -536,7 +538,13 @@ export default function DatasetManager() {
                           </span>
                         </button>
 
-                        <button
+                                                <BusinessRecommendationsPanel
+                          datasetId={dataset.dataset_id}
+                          filename={dataset.original_filename}
+                          disabled={deletingId === dataset.dataset_id}
+                        />
+
+<button
                           type="button"
                           title="Download dataset"
                           aria-label={`Download ${dataset.original_filename}`}
