@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 from pandas import DataFrame
 
+from sqlalchemy.orm import Session
+
 from app.ml.revenue_prediction import (
     FEATURE_COLUMNS,
     create_features,
@@ -178,6 +180,7 @@ def generate_revenue_forecast(
     restaurant_id: str,
     forecast_days: int = 7,
     retrain: bool = True,
+    db: Session | None = None,
 ) -> RevenuePredictionResponse:
     """
     Train and register a new model, or reuse a saved restaurant model.
@@ -235,6 +238,7 @@ def generate_revenue_forecast(
             },
             historical_days=historical_days,
             training_samples=training_samples,
+            db=db,
         )
 
         model_version = saved_metadata["version"]
@@ -262,6 +266,7 @@ def generate_revenue_forecast(
         # Reuse the latest registered model.
         saved_model = load_model_for_restaurant(
             restaurant_id=restaurant_id,
+            db=db,
         )
 
         selected_model = saved_model["model"]

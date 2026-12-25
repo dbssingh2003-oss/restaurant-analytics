@@ -418,6 +418,7 @@ def get_restaurant_analytics(
 )
 def predict_revenue(
     file: UploadFile = File(...),
+    db: Session = Depends(get_db),
     forecast_days: int = Query(
         default=7,
         ge=1,
@@ -451,6 +452,7 @@ def predict_revenue(
             restaurant_id=current_restaurant.restaurant_id,
             forecast_days=forecast_days,
             retrain=retrain,
+            db=db,
         )
 
     except FileNotFoundError as exc:
@@ -476,6 +478,7 @@ def predict_revenue(
     tags=["Models"],
 )
 def get_restaurant_model_versions(
+    db: Session = Depends(get_db),
     current_restaurant: Restaurant = Depends(
         get_current_restaurant
     ),
@@ -484,7 +487,8 @@ def get_restaurant_model_versions(
 
     try:
         versions = list_model_versions(
-            current_restaurant.restaurant_id
+            current_restaurant.restaurant_id,
+            db=db,
         )
 
         latest_version = max(
@@ -511,6 +515,7 @@ def get_restaurant_model_versions(
     tags=["Models"],
 )
 def get_restaurant_latest_model(
+    db: Session = Depends(get_db),
     current_restaurant: Restaurant = Depends(
         get_current_restaurant
     ),
@@ -519,7 +524,8 @@ def get_restaurant_latest_model(
 
     try:
         return get_latest_model_metadata(
-            current_restaurant.restaurant_id
+            current_restaurant.restaurant_id,
+            db=db,
         )
 
     except ValueError as exc:

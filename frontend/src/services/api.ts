@@ -1,4 +1,4 @@
-﻿
+
 import type {
   AnalyticsResponse,
   DatasetValidationResponse,
@@ -26,6 +26,18 @@ import type {
 } from "../types/prediction";
 
 const TOKEN_STORAGE_KEY = "restoiq_access_token";
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "")
+  .trim()
+  .replace(/\/+$/, "");
+
+function apiUrl(endpoint: string): string {
+  const normalizedEndpoint = endpoint.startsWith("/")
+    ? endpoint
+    : `/${endpoint}`;
+
+  return `${API_BASE_URL}${normalizedEndpoint}`;
+}
 
 interface ApiErrorDetail {
   message?: unknown;
@@ -148,7 +160,7 @@ async function requestJson<T>(
   let response: Response;
 
   try {
-    response = await fetch(endpoint, {
+    response = await fetch(apiUrl(endpoint), {
       method,
       headers,
       ...(body !== undefined
@@ -239,7 +251,7 @@ async function uploadFile<T>(
   let response: Response;
 
   try {
-    response = await fetch(endpoint, {
+    response = await fetch(apiUrl(endpoint), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -397,8 +409,7 @@ export async function downloadDataset(
   let response: Response;
 
   try {
-    response = await fetch(
-      `/api/v1/datasets/${encodeURIComponent(datasetId)}/download`,
+    response = await fetch(apiUrl(`/api/v1/datasets/${encodeURIComponent(datasetId)}/download`),
       {
         method: "GET",
         headers: {

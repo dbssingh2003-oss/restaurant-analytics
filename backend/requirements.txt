@@ -1,5 +1,4 @@
-
-fastapi==0.136.3
+﻿fastapi==0.136.3
 uvicorn[standard]==0.54.0
 pytest==9.2.0
 httpx==0.28.1
@@ -14,7 +13,12 @@ seaborn==0.13.2
 
 # Database
 SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
 
 # Authentication and Password Security
 PyJWT==2.15.1
 pwdlib[argon2]==0.4.2
+
+# Cloud Storage and Environment Configuration
+supabase==2.34.3
+python-dotenv==1.2.4
